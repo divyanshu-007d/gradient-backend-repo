@@ -47,6 +47,28 @@ export const GenerationResponse = z
   .strict();
 export type GenerationResponse = z.infer<typeof GenerationResponse>;
 
+/**
+ * The envelope, validated separately from the candidates inside it.
+ *
+ * A real model asked for twelve candidates will often echo context back at the top
+ * level — `surface_id`, `capability`, a `notes` field — and produce eleven valid
+ * candidates alongside one malformed one. Validating the whole batch strictly makes
+ * that an all-or-nothing failure: twelve usable ideas discarded because of one, and
+ * an exception rather than a rejection.
+ *
+ * So the envelope is permissive about its own extra keys and holds candidates as
+ * `unknown`. Each candidate is then checked individually against
+ * `GeneratedCandidate` and a failure becomes a REJECTION at the `schema` stage,
+ * which is what the validation chain already claimed to do. `GenerationResponse`
+ * stays strict and is still the contract a well-behaved model meets.
+ */
+export const GenerationEnvelope = z
+  .object({
+    candidates: z.array(z.unknown()).min(1).max(40),
+  })
+  .passthrough();
+export type GenerationEnvelope = z.infer<typeof GenerationEnvelope>;
+
 export const ValidationStage = z.enum([
   'schema',
   'completeness',
@@ -102,9 +124,26 @@ export const Prediction = z
     /** Ledger prior that fed the prediction, for auditability. */
     prior_mean: z.number().nullable(),
     prior_n: z.number().int().nonnegative(),
+    /**
+     * The feature vector used AT SCORING TIME.
+     *
+     * Stored rather than recomputed, because retraining against a recomputed
+     * approximation would teach the model from inputs it never actually saw — and
+     * the features depend on the registry, the ledger, and the declared region set,
+     * all of which move.
+     */
+    features: z.array(z.number()).default([]),
     /** Filled in after the experiment resolves. The calibration record. */
     observed_lift: z.number().nullable().default(null),
     observed_at: Iso.nullable().default(null),
+    /**
+     * Where the outcome came from. `simulated` rows exist so the predictor and the
+     * calibration curve can be demonstrated before real experiments have resolved,
+     * and they are labelled in the SCHEMA so the distinction cannot be lost on the
+     * way to a chart. A calibration curve measured on simulated outcomes tests the
+     * machinery, not real-world accuracy, and it has to say so.
+     */
+    source: z.enum(['observed', 'simulated']).default('observed'),
     created_at: Iso,
   })
   .strict();

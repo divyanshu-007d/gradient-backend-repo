@@ -47,6 +47,7 @@ export const BrandConstraints = z
     forbidden_claims: z.array(z.string().max(120)).default([]),
   })
   .strict();
+export type BrandConstraints = z.infer<typeof BrandConstraints>;
 
 /**
  * Autonomy is granted per surface AND per capability. A bad copy change is a
@@ -97,9 +98,53 @@ export const ContractDraft = GrowthContract.omit({
   created_at: true,
 }).extend({
   inferred_fields: z.array(z.string()).default([]),
+  /** Fields the operator explicitly agreed to, as opposed to merely not objecting. */
+  confirmed_fields: z.array(z.string()).default([]),
+  /**
+   * At most three, and only for what could not be inferred.
+   *
+   * The cap is the mechanism behind "ask last": a model with unlimited questions
+   * writes a form, and onboarding stops being a conversation. If something can be
+   * read off the crawl or the observed surfaces, it belongs in `inferred_fields`
+   * with a default the operator can correct — not in a question.
+   */
   open_questions: z.array(z.string()).max(3).default([]),
 });
 export type ContractDraft = z.infer<typeof ContractDraft>;
+
+/** One turn of the onboarding conversation. */
+export const OnboardingTurn = z
+  .object({
+    role: z.enum(['operator', 'gradient']),
+    content: z.string().min(1).max(4000),
+  })
+  .strict();
+export type OnboardingTurn = z.infer<typeof OnboardingTurn>;
+
+/**
+ * What the onboarding endpoint returns after each turn.
+ *
+ * `reply` is for the human; `draft` is the machine artifact. Keeping them separate
+ * in the response is the same discipline as "everything downstream reads the
+ * contract, never the transcript" — the prose is never load-bearing.
+ */
+export const OnboardingResult = z
+  .object({
+    reply: z.string().min(1).max(2000),
+    draft: ContractDraft,
+    /** True when nothing is left to ask and the draft can be committed. */
+    ready_to_commit: z.boolean(),
+  })
+  .strict();
+export type OnboardingResult = z.infer<typeof OnboardingResult>;
+
+/** The permissive envelope, for the same reason generation and scan have one. */
+export const OnboardingEnvelope = z
+  .object({
+    reply: z.unknown(),
+    draft: z.unknown(),
+  })
+  .passthrough();
 
 export function resolveAutonomy(
   contract: Pick<GrowthContract, 'autonomy_level' | 'autonomy_grants'>,
@@ -109,3 +154,11 @@ export function resolveAutonomy(
   const grant = contract.autonomy_grants.find((g) => g.target === target && g.capability === capability);
   return grant?.level ?? contract.autonomy_level;
 }
+
+// Inferred types for the contract's sub-objects. Declared here rather than inline
+// so every consumer names the same type instead of restating the shape.
+export type GoalMetric = z.infer<typeof GoalMetric>;
+export type GuardrailMetric = z.infer<typeof GuardrailMetric>;
+export type RegistryOverride = z.infer<typeof RegistryOverride>;
+export type AutonomyGrant = z.infer<typeof AutonomyGrant>;
+export type MetricDirection = z.infer<typeof MetricDirection>;

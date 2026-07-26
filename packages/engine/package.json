@@ -1,0 +1,31 @@
+{
+  "name": "@gradient/engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The decision loop: features, clustering, diagnosis, generation, ranking, experiments.",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@gradient/db": "workspace:*",
+    "@gradient/schema": "workspace:*",
+    "zod": "3.24.1"
+  },
+  "devDependencies": {
+    "tsup": "8.3.5",
+    "typescript": "5.7.3"
+  }
+}

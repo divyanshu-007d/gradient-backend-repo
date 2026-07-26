@@ -12,10 +12,14 @@
     "dev": "pnpm --filter @gradient/dashboard dev",
     "dev:lumen": "pnpm --filter @gradient/lumen dev",
     "typecheck": "pnpm -r typecheck",
+ "docs:check": "node scripts/check-docs.mjs",
     "db:check": "pnpm --filter @gradient/db check",
+ "db:check:pg": "pnpm --filter @gradient/db check:pg",
+ "db:push:pg": "pnpm --filter @gradient/db push:pg",
     "db:push": "pnpm --filter @gradient/db push",
     "seed:events": "pnpm --filter @gradient/seed events",
-    "seed:ledger": "pnpm --filter @gradient/seed ledger"
+    "seed:ledger": "pnpm --filter @gradient/seed ledger",
+ "seed:experiment": "pnpm --filter @gradient/seed experiment"
   },
   "devDependencies": {
     "@types/jsdom": "21.1.7",

@@ -22,8 +22,10 @@
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
-    "check": "tsx src/scripts/check-connection.ts",
-    "push": "drizzle-kit push",
+    "check": "tsx src/scripts/db-check.ts",
+ "check:pg": "tsx src/scripts/check-connection.ts",
+    "push": "tsx src/scripts/db-push.ts",
+ "push:pg": "drizzle-kit push",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

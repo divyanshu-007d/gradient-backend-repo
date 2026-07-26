@@ -388,6 +388,27 @@ export const cellStats = pgTable(
   },
   (t) => [primaryKey({ columns: [t.experimentId, t.armId, t.archetype] })],
 );
+/**
+ * The allocation curve.
+ *
+ * `arms.allocation` holds only the current split, so a history table is what lets
+ * anyone see that the bandit MOVED rather than just where it landed.
+ */
+export const allocationSnapshots = pgTable(
+  'allocation_snapshots',
+  {
+    experimentId: uuid('experiment_id')
+      .notNull()
+      .references(() => experiments.experimentId, { onDelete: 'cascade' }),
+    tick: integer('tick').notNull(),
+    at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+    /** arm_id -> share, summing to 1. */
+    allocations: jsonb('allocations').notNull(),
+    /** arm_id -> cumulative sessions at that tick. */
+    sessions: jsonb('sessions').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.experimentId, t.tick] })],
+);
 
 /**
  * The gate, as transitions. Not a boolean: a boolean has no actor and no history

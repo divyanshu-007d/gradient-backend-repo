@@ -11,6 +11,7 @@ import {
   VIEWPORT_HEIGHT,
   type Persona,
 } from './personas.js';
+import { declareSurfaces, seedObservations } from './observations.js';
 import { createRng } from './rng.js';
 
 /**
@@ -132,20 +133,26 @@ function buildSession(plan: PlannedSession, startedAt: Date): { context: Session
     started_at: startedAt.toISOString(),
   };
 
+  // Timestamps are accumulated as RELATIVE offsets and rescaled at the end to the
+  // persona's real session duration.
+  //
+  // Without this, duration is just the sum of inter-event gaps — a few seconds
+  // for every persona — and "session < 45s" versus "session > 4min" stops being a
+  // separating feature at all. Since duration is one of the cluster signatures we
+  // display, it has to reflect the persona rather than the event count.
   const events: IngestEvent[] = [];
-  let clock = startedAt.getTime();
-  const tick = (ms: number): string => {
-    clock += ms;
-    return new Date(clock).toISOString();
-  };
+  const timeOffsets: number[] = [];
+  let cursor = 0;
 
   const push = (name: IngestEvent['name'], extra: Partial<IngestEvent> = {}, gapMs = 400): void => {
+    cursor += gapMs;
+    timeOffsets.push(cursor);
     events.push({
       session_id: sessionId,
       surface_id: 'lumen.pdp',
       semantic_id: extra.semantic_id ?? null,
       name,
-      ts: tick(gapMs),
+      ts: startedAt.toISOString(), // rewritten below
       viewport,
       arm_id: null,
       ...(extra.scroll_pct !== undefined ? { scroll_pct: extra.scroll_pct } : {}),
@@ -198,6 +205,17 @@ function buildSession(plan: PlannedSession, startedAt: Date): { context: Session
         push('purchase', { surface_id: 'lumen.checkout', semantic_id: 'checkout.cta.complete_purchase', value_cents: price }, rng.int(3000, 15000));
       }
     }
+  }
+
+  // Rescale relative offsets onto the persona's session duration, preserving the
+  // shape of the sequence (which events cluster together) while making the total
+  // span match what the cluster signature claims.
+  const targetMs = rng.float(...plan.persona.durationRangeS) * 1000;
+  const span = cursor || 1;
+  const base = startedAt.getTime();
+  for (const [index, event] of events.entries()) {
+    const scaled = (timeOffsets[index]! / span) * targetMs;
+    event.ts = new Date(base + Math.round(scaled)).toISOString();
   }
 
   return { context, events };
@@ -290,6 +308,20 @@ async function main(): Promise<void> {
 
   const elapsed = ((Date.now() - started) / 1000).toFixed(1);
   console.log(`\n\ndone: ${posted} batches, ${totalEvents.toLocaleString()} events in ${elapsed}s`);
+
+  // Tier 0 observations, which real traffic would upload on every pageview.
+  // Diagnosis reads the geometry from these to name the MECHANISM, so without them
+  // the leak is a percentage rather than an explanation.
+  const lastSession = planned.length > 0 ? buildSession(planned[0]!, new Date()).context : null;
+  if (lastSession) {
+    const trees = await seedObservations({ api: API, key: KEY, session: lastSession });
+    console.log(`observations: ${trees} dom_derived trees (mobile + desktop)`);
+
+    // Announce the declared region sets, as a Tier 1 pageview does. Observation
+    // gives us the regions; only a declaration gives us `content_owned`.
+    const declared = await declareSurfaces({ api: API, key: KEY, session: lastSession });
+    console.log(`declarations: ${declared} surface resolutions (3 surfaces × 2 viewports)`);
+  }
 
   // Report what was actually generated, so the numbers the demo says out loud can
   // be checked against the data rather than against the intent.

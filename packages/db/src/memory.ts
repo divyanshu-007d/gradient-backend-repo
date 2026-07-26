@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname } from 'node:path';
+import { fromWorkspaceRoot } from './paths.js';
 import type {
   Candidate,
   ClusterAssignment,
@@ -15,11 +16,13 @@ import type {
   IngestEvent,
   LedgerCell,
   Prediction,
+  RedesignProposal,
   RegistryEntry,
+  ScanReport,
   SessionContext,
 } from '@gradient/schema';
 import { ledgerKey } from '@gradient/schema';
-import type { ArmRow, CellStatRow, RegionRow, Store, Tenant } from './types.js';
+import type { AllocationSnapshotRow, ArmRow, CellStatRow, RegionRow, Store, Tenant } from './types.js';
 
 /**
  * File-backed store.
@@ -49,8 +52,12 @@ interface Shape {
   predictions: Record<string, Prediction[]>;
   experiments: Record<string, Array<{ experiment: Experiment; arms: ArmRow[] }>>;
   cellStats: Record<string, CellStatRow[]>;
+  allocationHistory: Record<string, AllocationSnapshotRow[]>;
   manifests: Record<string, CompositionManifest[]>;
   transitions: Record<string, GateTransition[]>;
+  /** Not tenant-scoped: a cold scan happens before anyone is a customer. */
+  scans: ScanReport[];
+  redesigns: RedesignProposal[];
   ledger: LedgerCell[];
 }
 
@@ -72,8 +79,11 @@ function empty(): Shape {
     predictions: {},
     experiments: {},
     cellStats: {},
+    allocationHistory: {},
     manifests: {},
     transitions: {},
+    scans: [],
+    redesigns: [],
     ledger: [],
   };
 }
@@ -136,6 +146,9 @@ export class MemoryStore implements Store {
   async tenantByKey(publishableKey: string): Promise<Tenant | null> {
     return this.data.tenants.find((t) => t.publishable_key === publishableKey) ?? null;
   }
+  async tenants(): Promise<Tenant[]> {
+    return [...this.data.tenants];
+  }
 
   async upsertTenant(tenant: Tenant): Promise<void> {
     const at = this.data.tenants.findIndex((t) => t.tenant_id === tenant.tenant_id);
@@ -193,13 +206,24 @@ export class MemoryStore implements Store {
     );
   }
 
-  async registerSurface(tenantId: string, declared: DeclaredSurface, surfaceType: string): Promise<void> {
+  async registerSurface(
+    tenantId: string,
+    declared: DeclaredSurface,
+    surfaceType: string,
+    source: 'declared' | 'observed' = 'declared',
+  ): Promise<void> {
     const key = `${tenantId}:${declared.surface_id}`;
+    const existing = this.data.regions[key] ?? [];
+    const previouslyOwned = new Set(existing.filter((r) => r.content_owned).map((r) => r.region_id));
+
     this.data.regions[key] = declared.declared_order.map((regionId, index) => ({
       surface_id: declared.surface_id,
       region_id: regionId,
       declared_index: index,
-      content_owned: declared.content_owned.includes(regionId),
+      // An observed walk cannot see what was handed over for content control, so
+      // it preserves whatever a Tier 1 declaration previously established.
+      content_owned:
+        source === 'declared' ? declared.content_owned.includes(regionId) : previouslyOwned.has(regionId),
     }));
     const types = this.data.surfaceTypes[tenantId] ?? {};
     types[declared.surface_id] = surfaceType;
@@ -209,6 +233,13 @@ export class MemoryStore implements Store {
 
   async regionsFor(tenantId: string, surfaceId: string): Promise<RegionRow[]> {
     return this.data.regions[`${tenantId}:${surfaceId}`] ?? [];
+  }
+
+  async surfacesFor(tenantId: string): Promise<Array<{ surface_id: string; surface_type: string }>> {
+    return Object.entries(this.data.surfaceTypes[tenantId] ?? {}).map(([surface_id, surface_type]) => ({
+      surface_id,
+      surface_type,
+    }));
   }
 
   // ── registry ───────────────────────────────────────────────────────────────
@@ -376,6 +407,15 @@ export class MemoryStore implements Store {
     this.persist();
   }
 
+  async appendAllocationSnapshot(row: AllocationSnapshotRow): Promise<void> {
+    bucket(this.data.allocationHistory, row.experiment_id).push(row);
+    this.persist();
+  }
+
+  async allocationHistoryFor(experimentId: string): Promise<AllocationSnapshotRow[]> {
+    return this.data.allocationHistory[experimentId] ?? [];
+  }
+
   // ── manifests ──────────────────────────────────────────────────────────────
 
   async saveManifest(tenantId: string, manifest: CompositionManifest): Promise<void> {
@@ -416,6 +456,50 @@ export class MemoryStore implements Store {
 
   // ── ledger ─────────────────────────────────────────────────────────────────
 
+  async saveScan(report: ScanReport): Promise<void> {
+    const at = this.data.scans.findIndex((s) => s.scan_id === report.scan_id);
+    if (at >= 0) this.data.scans[at] = report;
+    else this.data.scans.push(report);
+    this.persist();
+  }
+
+  async scanById(scanId: string): Promise<ScanReport | null> {
+    return this.data.scans.find((s) => s.scan_id === scanId) ?? null;
+  }
+
+  async recentScans(limit: number): Promise<ScanReport[]> {
+    return [...this.data.scans].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, limit);
+  }
+
+  async latestScanForUrl(url: string): Promise<ScanReport | null> {
+    return (
+      [...this.data.scans]
+        .filter((s) => s.url === url)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))[0] ?? null
+    );
+  }
+  // ── redesign proposals ─────────────────────────────────────────────────────
+  async saveRedesign(proposal: RedesignProposal): Promise<void> {
+    const at = this.data.redesigns.findIndex((r) => r.redesign_id === proposal.redesign_id);
+    if (at >= 0) this.data.redesigns[at] = proposal;
+    else this.data.redesigns.push(proposal);
+    this.persist();
+  }
+  async redesignById(redesignId: string): Promise<RedesignProposal | null> {
+    return this.data.redesigns.find((r) => r.redesign_id === redesignId) ?? null;
+  }
+  async redesignsForScan(scanId: string): Promise<RedesignProposal[]> {
+    return [...this.data.redesigns]
+      .filter((r) => r.scan_id === scanId)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }
+  async latestRedesignForScan(scanId: string, leakId?: string): Promise<RedesignProposal | null> {
+    const all = await this.redesignsForScan(scanId);
+    // A leak filter has to be exact. Falling back to "any proposal for this scan"
+    // would show a proposal for a different problem under this leak's heading.
+    return (leakId === undefined ? all : all.filter((r) => r.leak_id === leakId))[0] ?? null;
+  }
+
   async ledgerCells(): Promise<LedgerCell[]> {
     return this.data.ledger;
   }
@@ -437,5 +521,5 @@ export class MemoryStore implements Store {
 }
 
 export function defaultStorePath(): string {
-  return resolve(process.cwd(), process.env.GRADIENT_STORE_PATH ?? '../../.cache/store.json');
+  return fromWorkspaceRoot('.cache/store.json', process.env.GRADIENT_STORE_PATH);
 }

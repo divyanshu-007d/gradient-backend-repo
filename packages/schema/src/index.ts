@@ -14,6 +14,8 @@ export * from './contract.js';
 export * from './registry.js';
 export * from './cluster.js';
 export * from './diagnosis.js';
+export * from './scan.js';
+export * from './redesign.js';
 export * from './candidate.js';
 export * from './gate.js';
 export * from './experiment.js';

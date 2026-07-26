@@ -13,7 +13,13 @@ import { ClusterArchetype, Iso, Pattern, SurfaceType, VariationAxis } from './pr
  * The type enforces it. There is no tenant_id and no free-text field on a cell.
  */
 
-export const LedgerSource = z.enum(['observed', 'simulated']);
+/**
+ * `mixed` exists because a cell seeded with simulated priors and then updated by a
+ * real experiment is neither. Relabelling it `observed` would let simulated
+ * evidence launder itself into a claim about reality, and leaving it `simulated`
+ * would understate a genuine outcome. Both are worse than saying so.
+ */
+export const LedgerSource = z.enum(['observed', 'simulated', 'mixed']);
 export type LedgerSource = z.infer<typeof LedgerSource>;
 
 export const LedgerCell = z
@@ -53,7 +59,7 @@ export const LedgerPrior = z
     n_sessions: z.number().int().nonnegative(),
     /** How much of the parent cell's strength was borrowed, 0–1. */
     shrinkage: z.number().min(0).max(1),
-    source: LedgerSource.or(z.literal('mixed')),
+    source: LedgerSource,
   })
   .strict();
 export type LedgerPrior = z.infer<typeof LedgerPrior>;
@@ -172,7 +178,9 @@ export function updateCell(
     n_experiments: n,
     n_sessions: prev.n_sessions + observation.sessions,
     heterogeneity,
-    source: prev.source === 'simulated' ? 'simulated' : 'observed',
+    // A real outcome folded into a seeded cell makes it `mixed`, permanently. The
+    // simulated evidence is still in there and the label has to keep saying so.
+    source: prev.source === 'observed' ? 'observed' : 'mixed',
     updated_at: observation.at,
   };
 }

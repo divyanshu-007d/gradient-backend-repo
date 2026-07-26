@@ -32,6 +32,9 @@ importers:
       '@gradient/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@gradient/engine':
+        specifier: workspace:^
+        version: link:../../packages/engine
       '@gradient/schema':
         specifier: workspace:*
         version: link:../../packages/schema
@@ -44,6 +47,9 @@ importers:
       next:
         specifier: 15.1.4
         version: 15.1.4(react-dom@19.0.0(react@19.0.0))(react@19.0.0)
+      playwright:
+        specifier: 1.49.1
+        version: 1.49.1
       react:
         specifier: 19.0.0
         version: 19.0.0
@@ -143,6 +149,25 @@ importers:
       tsx:
         specifier: 4.19.2
         version: 4.19.2
+      typescript:
+        specifier: 5.7.3
+        version: 5.7.3
+
+  packages/engine:
+    dependencies:
+      '@gradient/db':
+        specifier: workspace:*
+        version: link:../db
+      '@gradient/schema':
+        specifier: workspace:*
+        version: link:../schema
+      zod:
+        specifier: 3.24.1
+        version: 3.24.1
+    devDependencies:
+      tsup:
+        specifier: 8.3.5
+        version: 8.3.5(jiti@1.21.7)(postcss@8.4.49)(tsx@4.19.2)(typescript@5.7.3)(yaml@2.9.0)
       typescript:
         specifier: 5.7.3
         version: 5.7.3

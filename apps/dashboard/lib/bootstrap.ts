@@ -11,6 +11,7 @@ import { type CompositionConstraint, type RegistryEntry, inferTier } from '@grad
  */
 
 export const DEMO_TENANT_ID = '7f9c2b1e-4d3a-4c8f-9a2b-1e4d3a4c8f9a';
+export const DEMO_CONTRACT_ID = '3b8e5a17-6c92-4f4d-8e71-2a5c9d0b6f38';
 export const DEMO_KEY = process.env.NEXT_PUBLIC_GRADIENT_KEY ?? 'pk_lumen_demo';
 
 /** Lumen PDP in declared order. Position 7 is what produces the planted leak. */
@@ -103,6 +104,50 @@ export function bootstrap(): Promise<void> {
       // via env to exercise the limiter.
       rate_limit_per_min: Number(process.env.GRADIENT_RATE_LIMIT_PER_MIN ?? 6000),
     });
+
+    // A default Growth Contract so the pipeline has something to read before the
+    // onboarding chat has run. Everything downstream takes a contract_id, so
+    // without one there is nothing to diagnose against.
+    //
+    // The guardrail is the point: goal is add-to-cart on the PDP, counter-metric
+    // is checkout completion. Optimising the first by damaging the second is the
+    // most obvious way for this system to look successful while doing harm.
+    const contract = await store.activeContract(DEMO_TENANT_ID);
+    if (!contract) {
+      await store.saveContract({
+        contract_id: DEMO_CONTRACT_ID,
+        tenant_id: DEMO_TENANT_ID,
+        goal_metric: { name: 'add_to_cart_rate', surface_id: 'lumen.pdp', direction: 'increase' },
+        guardrail_metrics: [
+          { name: 'checkout_completion_rate', direction: 'increase', rollback_threshold: 0.03 },
+        ],
+        registry_overrides: OVERRIDES.map((o) => ({
+          semantic_id: o.semantic_id,
+          tier: o.tier,
+          governs: 'both' as const,
+        })),
+        brand_constraints: {
+          tokens: {
+            'brand.primary': 'btn-primary',
+            'brand.secondary': 'btn-secondary',
+            'brand.field': 'field',
+            'brand.section_title': 'section-title',
+          },
+          tone: 'plain, specific, no hype — Lumen describes what a thing does',
+          forbidden_claims: ['best', 'guaranteed', 'limited time only', 'act now'],
+        },
+        autonomy_level: 'APPROVE_TO_LIVE',
+        autonomy_grants: [
+          // Copy may iterate unsupervised on a FREE region; layout still needs a
+          // human. A bad reorder is visible to every user immediately and the
+          // layout lint checks geometry rather than taste.
+          { target: 'pdp.cta.add_to_cart', capability: 'content', level: 'AUTO_LIVE' },
+          { target: 'pdp.cta.add_to_cart', capability: 'composition', level: 'APPROVE_TO_LIVE' },
+        ],
+        horizon_days: 14,
+        created_at: new Date().toISOString(),
+      });
+    }
 
     const registry = await store.registryFor(DEMO_TENANT_ID);
     if (registry.length === 0) {

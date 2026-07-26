@@ -20,6 +20,7 @@ export interface Persona {
   /** Fraction of this persona's sessions that are mobile. */
   mobileShare: number;
   referrals: ReferralClass[];
+  /** Real session span. Event timestamps are rescaled onto this range. */
   durationRangeS: [number, number];
   productViewsRange: [number, number];
   usesSort: boolean;

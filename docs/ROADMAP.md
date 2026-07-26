@@ -30,11 +30,25 @@ It moved from roadmap to shipped because it turned out to be about forty lines a
 
 ### Tenant isolation beyond application scoping [VISION]
 
-Today: RLS policies are written and shown, but the server uses the service role, which bypasses them. Actual isolation rests on application-layer scoping plus the Pattern Ledger holding aggregates only.
+Today: **there is no row-level security**, because v1 persists to SQLite ([D-40](DECISIONS.md#d-40-sqlite-is-the-v1-store-postgres-is-the-multi-tenant-target-mvp)). Isolation rests on application-layer scoping — every store method takes a `tenant_id` — plus the Pattern Ledger holding aggregates only. The second half is enforced rather than promised: `pnpm db:check` exits non-zero if `pattern_ledger` gains a tenant-scoped or content column.
 
-**Target:** per-request scoped connections that RLS actually governs, so isolation survives an application-layer bug rather than depending on its absence.
+An earlier version of this entry said policies were "written and shown but bypassed by the service role." That was already a weak position and it is no longer even accurate, so it is corrected rather than quietly carried forward.
+
+**Target:** move to the Postgres schema already in `packages/db/src/schema.ts`, with per-request scoped connections that RLS actually governs, so isolation survives an application-layer bug rather than depending on its absence.
 
 **Trigger:** second paying tenant, or the first security review — whichever comes first.
+
+---
+
+### Evaluate guardrails against the permanent holdback [VISION]
+
+Today: counter-metrics are compared against the **control arm**, which the bandit is actively trying to starve. The conflict is real and was measured — with a uniform 5% allocation floor, control fell to 38 checkout sessions and the guardrail went blind to a 28-point degradation in checkout completion. v1's answer is a protected 15% control floor ([D-36](DECISIONS.md#d-36-the-control-arm-gets-a-protected-allocation-floor-mvp)), which works but pays for safety in forgone conversions on every experiment.
+
+**Target:** guardrails evaluated against the permanent holdback, which by definition never shrinks and is already excluded from every change. That decouples the safety comparison from the bandit entirely, lets the control arm be optimised away like any other arm, and returns the 10 points of traffic the floor currently reserves.
+
+**Why it isn't v1:** the holdback is 5% of traffic and shares the same downstream-denominator problem — a counter-metric below the goal metric in the funnel gets a small slice of a small slice. Making it work needs a larger holdback, a sequential test tuned for small samples, or both, and choosing between those needs real traffic shapes rather than seeded ones.
+
+**Trigger:** the first customer who challenges the 15% control floor on revenue grounds, or the first experiment whose guardrail cannot reach a verdict inside the contract horizon.
 
 ---
 
@@ -81,7 +95,9 @@ Why it's deferred: it's a different product shape — hosting, custom domains, S
 
 ### Authenticated crawling [VISION]
 
-Path A currently sees the pre-auth funnel only. Logged-in surfaces are reported as **unobserved** rather than guessed.
+Path A is built and sees the pre-auth funnel only. Logged-in surfaces are reported as **unobserved** rather than guessed — `authenticated_gap` is a required field on `ScanReport`, so a report cannot render without stating what it never saw.
+
+A related limitation the demo surfaced on its own: an anonymous crawler reaches `/cart` **empty**, so it correctly reported "no visible path to checkout" for a cart that has a checkout button once it holds an item. Crawling a funnel you cannot transact through has this failure mode independently of authentication, and the fix is the same one — a session that can carry state.
 
 **Target:** credentialed crawl sessions (customer-provided test account, scoped and revocable) so post-login funnels — dashboards, onboarding flows, upgrade paths — enter the semantic product graph.
 

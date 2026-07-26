@@ -14,6 +14,8 @@ import type {
   LedgerCell,
   Prediction,
   RegistryEntry,
+ RedesignProposal,
+ ScanReport,
   SessionContext,
 } from '@gradient/schema';
 
@@ -54,6 +56,17 @@ export interface CellStatRow {
   updated_at: string;
 }
 
+/** One point on the allocation curve: what every arm's share was at that moment. */
+export interface AllocationSnapshotRow {
+  experiment_id: string;
+  tick: number;
+  at: string;
+  /** arm_id -> share. Sums to 1. */
+  allocations: Record<string, number>;
+  /** arm_id -> cumulative sessions, so the curve can be read against evidence. */
+  sessions: Record<string, number>;
+}
+
 export interface RegionRow {
   surface_id: string;
   region_id: string;
@@ -62,10 +75,18 @@ export interface RegionRow {
 }
 
 export interface Store {
-  readonly kind: 'memory' | 'postgres';
+  readonly kind: 'memory' | 'sqlite' | 'postgres';
 
   // ── tenancy ────────────────────────────────────────────────────────────────
   tenantByKey(publishableKey: string): Promise<Tenant | null>;
+  /**
+   * Every tenant with an install.
+   *
+   * The panel needs this to answer "which sites does Gradient know about?" — a
+   * question that has two different answers (instrumented, and merely scanned) and
+   * therefore two different sets of things it is allowed to show.
+   */
+  tenants(): Promise<Tenant[]>;
   upsertTenant(tenant: Tenant): Promise<void>;
 
   // ── capture ────────────────────────────────────────────────────────────────
@@ -77,8 +98,29 @@ export interface Store {
   // ── observation ────────────────────────────────────────────────────────────
   saveTree(tenantId: string, tree: ComponentTree): Promise<void>;
   latestTree(tenantId: string, surfaceId: string, viewport: string): Promise<ComponentTree | null>;
-  registerSurface(tenantId: string, declared: DeclaredSurface, surfaceType: string): Promise<void>;
+  /**
+   * `source` decides authority.
+   *
+   * `'declared'` comes from a Tier 1 page telling us its region set, including
+   * which regions were handed over for content control — that is authoritative and
+   * overwrites. `'observed'` is inferred from a Tier 0 DOM walk, which can see the
+   * regions but cannot know what was handed over; it fills in a missing record and
+   * must never clear `content_owned` on an existing one.
+   */
+  registerSurface(
+    tenantId: string,
+    declared: DeclaredSurface,
+    surfaceType: string,
+    source?: 'declared' | 'observed',
+  ): Promise<void>;
   regionsFor(tenantId: string, surfaceId: string): Promise<RegionRow[]>;
+  /**
+   * Every surface this tenant has declared or been observed on.
+   *
+   * Onboarding needs it: "infer first, ask last" is only possible if the engine can
+   * see what surfaces exist before asking the operator to name one.
+   */
+  surfacesFor(tenantId: string): Promise<Array<{ surface_id: string; surface_type: string }>>;
 
   // ── registry ───────────────────────────────────────────────────────────────
   registryFor(tenantId: string): Promise<RegistryEntry[]>;
@@ -117,6 +159,15 @@ export interface Store {
   upsertCellStats(rows: CellStatRow[]): Promise<void>;
   cellStatsFor(experimentId: string): Promise<CellStatRow[]>;
   updateAllocations(experimentId: string, allocations: Record<string, number>): Promise<void>;
+  /**
+   * Append a point to the allocation curve.
+   *
+   * `arms.allocation` only ever holds the CURRENT split, so without a history the
+   * dashboard could show where the bandit ended up but never that it moved — which
+   * is the only part a viewer can actually judge.
+   */
+  appendAllocationSnapshot(row: AllocationSnapshotRow): Promise<void>;
+  allocationHistoryFor(experimentId: string): Promise<AllocationSnapshotRow[]>;
 
   // ── manifests / trees for serving ──────────────────────────────────────────
   saveManifest(tenantId: string, manifest: CompositionManifest): Promise<void>;
@@ -131,6 +182,29 @@ export interface Store {
   appendTransition(tenantId: string, transition: GateTransition): Promise<void>;
   transitionsFor(tenantId: string, candidateId: string): Promise<GateTransition[]>;
   allTransitions(tenantId: string): Promise<GateTransition[]>;
+
+  // ── cold-URL scans (Path A) ────────────────────────────────────────────────
+  /**
+   * Scans are NOT tenant-scoped.
+   *
+   * A cold scan happens before anyone is a customer — that is the entire point of
+   * Path A. Requiring a tenant would mean creating an account to look at a public
+   * page, which is the friction the path exists to remove.
+   */
+  saveScan(report: ScanReport): Promise<void>;
+  scanById(scanId: string): Promise<ScanReport | null>;
+  recentScans(limit: number): Promise<ScanReport[]>;
+  /** Most recent scan for a URL, so a repeat visitor sees their report again. */
+  latestScanForUrl(url: string): Promise<ScanReport | null>;
+
+  // ── redesign proposals (Path A) ─────────────────────────────────────────────
+  /** Also not tenant-scoped: the site a proposal describes may never be a customer. */
+  saveRedesign(proposal: RedesignProposal): Promise<void>;
+  redesignById(redesignId: string): Promise<RedesignProposal | null>;
+  /** Proposals for a scan, newest first. */
+  redesignsForScan(scanId: string): Promise<RedesignProposal[]>;
+  /** The newest proposal for a scan, or for one specific leak within it. */
+  latestRedesignForScan(scanId: string, leakId?: string): Promise<RedesignProposal | null>;
 
   // ── ledger (no tenant scope — aggregates only, by construction) ─────────────
   ledgerCells(): Promise<LedgerCell[]>;

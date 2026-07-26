@@ -2,7 +2,7 @@ import { getStore } from '@gradient/db';
 import { ComponentTree } from '@gradient/schema';
 import { z } from 'zod';
 import { authFailureBody, authenticate } from '@/lib/auth';
-import { bootstrap } from '@/lib/bootstrap';
+import { SURFACE_TYPES, bootstrap } from '@/lib/bootstrap';
 import { corsHeaders, json, preflight } from '@/lib/cors';
 
 export const runtime = 'nodejs';
@@ -63,6 +63,39 @@ export async function POST(request: Request): Promise<Response> {
     return json({ error: 'provenance_must_be_dom_derived' }, { status: 422, headers });
   }
 
-  await getStore().saveTree(auth.tenant.tenant_id, parsed.data.tree);
-  return json({ ok: true, fingerprint: parsed.data.tree.fingerprint }, { headers });
+  const tree = parsed.data.tree;
+  await getStore().saveTree(auth.tenant.tenant_id, tree);
+
+  /**
+   * Register the region set from the observation.
+   *
+   * This is what makes Tier 0 genuinely useful rather than merely read-only: a DOM
+   * walk can see which regions exist and in what document order, so diagnosis and
+   * generation can run against a real region set before anyone has declared one.
+   *
+   * Marked `observed`, not `declared` — an observation cannot know which regions
+   * were handed over for content control, and must not overwrite that.
+   */
+  const observedRegions = tree.observed_order
+    .map((block) => block.semantic_id)
+    .filter((id): id is string => typeof id === 'string' && id.length > 0);
+
+  if (observedRegions.length > 0) {
+    await getStore().registerSurface(
+      auth.tenant.tenant_id,
+      {
+        surface_id: tree.surface_id,
+        viewport: tree.viewport,
+        declared_order: observedRegions as [string, ...string[]],
+        content_owned: [],
+      },
+      SURFACE_TYPES[tree.surface_id] ?? 'other',
+      'observed',
+    );
+  }
+
+  return json(
+    { ok: true, fingerprint: tree.fingerprint, regions_registered: observedRegions.length },
+    { headers },
+  );
 }

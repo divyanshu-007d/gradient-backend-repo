@@ -12,14 +12,14 @@ The mechanics of each decision live in [ARCHITECTURE.md](ARCHITECTURE.md). This 
 
 **Rendering** — [D-01](#d-01-server-driven-ui-mvp) · [D-02](#d-02-three-tier-install-ladder-no-pr-rail-in-v1-mvp) · [D-03](#d-03-dual-provenance-trees-one-schema-mvp) · [D-04](#d-04-one-framework-agnostic-web-sdk-mvp) · [D-33](#d-33-composition-control-and-content-control-as-orthogonal-capabilities-mvp) · [D-34](#d-34-gradientreact-is-the-recommended-tier-1-path-mvp)
 **Capture** — [D-05](#d-05-own-the-analytics-layer-mvp) · [D-06](#d-06-semantic-autocapture-with-a-cached-role-mapping-mvp) · [D-07](#d-07-structured-events-only-no-session-replay-mvp) · [D-08](#d-08-screenshots-server-side-only-mvp) · [D-09](#d-09-pii-refused-at-the-ingestion-validator-mvp)
-**Onboarding** — [D-10](#d-10-chat-compiles-to-a-typed-growth-contract-mvp) · [D-11](#d-11-infer-first-confirm-second-ask-last-mvp)
+**Onboarding** — [D-10](#d-10-chat-compiles-to-a-typed-growth-contract-mvp) · [D-11](#d-11-infer-first-confirm-second-ask-last-mvp) · [D-43](#d-43-the-onboarding-ui-reaches-the-engine-through-server-actions-mvp)
 **Moat** — [D-12](#d-12-generatorevaluator-separation-mvp) · [D-13](#d-13-the-outcome-predictor-is-a-gbm-not-an-llm-mvp)
 **Clustering** — [D-14](#d-14-segment-level-not-per-user-mvp) · [D-15](#d-15-k3-fixed-and-tunable-mvp) · [D-16](#d-16-human-legible-labels-with-visible-signatures-mvp) · [D-17](#d-17-cold-start-from-cheap-proxies-mvp) · [D-18](#d-18-separate-cadences-for-definitions-and-assignment-mvp)
-**Safety** — [D-19](#d-19-registry-tiers-frozen--protected--free-mvp) · [D-20](#d-20-validation-chain-on-model-output-mvp) · [D-21](#d-21-approval-gate-as-an-explicit-state-machine-mvp) · [D-22](#d-22-bounded-experiments-minimum-cell-sample-mandatory-counter-metric-mvp)
-**Honesty** — [D-23](#d-23-publish-the-sample-size-arithmetic-mvp) · [D-24](#d-24-scope-cuped-to-returning-users-mvp) · [D-25](#d-25-enforce-the-three-ingestion-bounds-mvp)
-**Demo** — [D-26](#d-26-two-paths-converging-on-the-semantic-product-graph-mvp) · [D-27](#d-27-seed-lumen-through-the-real-ingestion-path-mvp) · [D-28](#d-28-pre-seed-the-ledger-and-label-it-seeded-mvp)
+**Safety** — [D-19](#d-19-registry-tiers-frozen--protected--free-mvp) · [D-20](#d-20-validation-chain-on-model-output-mvp) · [D-21](#d-21-approval-gate-as-an-explicit-state-machine-mvp) · [D-22](#d-22-bounded-experiments-minimum-cell-sample-mandatory-counter-metric-mvp) · [D-35](#d-35-a-guardrail-breach-requires-significance-not-just-a-threshold-mvp) · [D-36](#d-36-the-control-arm-gets-a-protected-allocation-floor-mvp) · [D-37](#d-37-one-experiment-per-surface-and-resolving-stops-it-mvp)
+**Honesty** — [D-23](#d-23-publish-the-sample-size-arithmetic-mvp) · [D-24](#d-24-scope-cuped-to-returning-users-mvp) · [D-25](#d-25-enforce-the-three-ingestion-bounds-mvp) · [D-39](#d-39-a-seeded-ledger-cell-updated-by-a-real-outcome-is-mixed-mvp)
+**Demo** — [D-26](#d-26-two-paths-converging-on-the-semantic-product-graph-mvp) · [D-27](#d-27-seed-lumen-through-the-real-ingestion-path-mvp) · [D-28](#d-28-pre-seed-the-ledger-and-label-it-seeded-mvp) · [D-41](#d-41-the-scan-model-is-asked-for-judgement-never-for-numbers-mvp) · [D-42](#d-42-apiscan-is-public-and-bounded-not-gated-mvp) · [D-45](#d-45-the-crawl-reads-the-whole-page-and-reports-how-much-of-it-it-read-mvp) · [D-46](#d-46-a-redesign-proposal-is-illustrated-by-our-own-renderer-and-can-never-claim-to-be-applied-mvp)
 **Business** — [D-29](#d-29-traffic-tiered-platform-fee-plus-capped-performance-mvp) · [D-30](#d-30-sell-labor-not-tooling-mvp)
-**Stack** — [D-31](#d-31-local-only-supabase-pooler-drizzle-kit-push-shared-zod-mvp) · [D-32](#d-32-provider-adapter-with-disk-cache-and-fixture-fallback-mvp)
+**Stack** — [D-31](#d-31-local-only-supabase-pooler-drizzle-kit-push-shared-zod-mvp) · [D-32](#d-32-provider-adapter-with-disk-cache-and-fixture-fallback-mvp) · [D-38](#d-38-the-store-is-a-process-singleton-on-globalthis-mvp) · [D-40](#d-40-sqlite-is-the-v1-store-postgres-is-the-multi-tenant-target-mvp) · [D-44](#d-44-public-and-panel-are-separate-route-groups-mvp) · [D-47](#d-47-the-panel-is-per-site-and-install-state-is-a-union-rather-than-a-flag-mvp)
 
 ---
 
@@ -395,6 +395,8 @@ One retry, not unlimited: a model that can't fix a named violation in one pass i
 
 Guardrails are mandatory in the **schema**, not in the docs, because an optional safety feature is a safety feature that's off in the cases that matter. If a user names no counter-metric, we propose one and they must accept or replace it. Goal metrics can almost always be moved by damaging something adjacent — add-to-cart rate goes up nicely if you make the checkout confusing — and a counter-metric is the only thing that notices.
 
+**Amended.** "Counter-metric against `rollback_threshold`" was too literal: a threshold comparison alone fired on noise and reverted healthy arms. Rollback now also requires statistical significance — see [D-35](#d-35-a-guardrail-breach-requires-significance-not-just-a-threshold-mvp) — and the control arm is protected from the bandit so the comparison has a denominator at all, see [D-36](#d-36-the-control-arm-gets-a-protected-allocation-floor-mvp).
+
 ---
 
 ## Honesty
@@ -533,7 +535,9 @@ Given [D-02](#d-02-three-tier-install-ladder-no-pr-rail-in-v1-mvp), the differen
 
 **Connection gotchas, worth writing down.** The Supabase **direct** connection is **IPv6-only on the free tier** and fails on many ISPs — hence the pooler. If prepared-statement errors appear, switch to the **transaction pooler on :6543 with `prepare: false`**. And **verify the pooler string connects from the machine before writing the Drizzle schema** — discovering a connectivity problem after the schema exists is strictly more expensive than discovering it before.
 
-**RLS caveat, stated rather than glossed.** Policies are written and shown, but the server uses the service role, which bypasses them. In v1 isolation actually rests on application-layer scoping plus the ledger being aggregates-only ([D-12](#d-12-generatorevaluator-separation-mvp)). RLS here is defence in depth and a statement of intent. Claiming it as the isolation mechanism would be a claim the architecture doesn't support.
+**RLS caveat, stated rather than glossed.** *Superseded by [D-40](#d-40-sqlite-is-the-v1-store-postgres-is-the-multi-tenant-target-mvp) and kept here as the record of what was believed:* policies were written and shown, with the server using the service role and bypassing them, and isolation actually resting on application-layer scoping plus the ledger being aggregates-only ([D-12](#d-12-generatorevaluator-separation-mvp)). **v1 has no row-level security at all**, because SQLite has none — see D-40 for why that is both a real downgrade and a more checkable position.
+
+**Amended.** The database half of this decision was reversed: **v1 runs on local SQLite**, not Supabase Postgres. Both original arguments — managed pgvector, and a real network hop for latency realism — turned out weaker than the failure surface they bought, and the "connection gotchas" paragraph above is the evidence. The RLS caveat above is now *too generous*: with SQLite there is no RLS at all, not policies that are bypassed. The Postgres schema, the pooler notes and the pgvector plan all remain valid for the multi-tenant target. See [D-40](#d-40-sqlite-is-the-v1-store-postgres-is-the-multi-tenant-target-mvp). Everything else in this record — local only, `push` over generate+migrate, shared Zod, system Chrome, tsup, Tailwind — is unchanged.
 
 ---
 
@@ -548,3 +552,210 @@ Given [D-02](#d-02-three-tier-install-ladder-no-pr-rail-in-v1-mvp), the differen
 **Why cache from the first call, not later.** Retrofitting a cache means the prompt-hash key has to be reverse-engineered onto call sites that have already diverged, and by then the development loop has spent real money re-answering identical prompts. Caching from call one makes rehearsal free and makes the demo's generation step **deterministic** — [PITCH § Beat 5](PITCH.md#beat-5--registry-generation-and-two-rejections) depends on two specific rejections happening, which is only reproducible against a warm cache.
 
 **Why the fixture flag.** Venue wifi fails. A single env switch that degrades the demo to disk fixtures instead of ending it is a few hours of work against a non-trivial probability of losing the whole pitch. The expected value is not close.
+
+---
+
+### D-35 A guardrail breach requires significance, not just a threshold [MVP]
+
+**Decision.** An automatic rollback fires only when the counter-metric is **both material and significant** — past `rollback_threshold` *and* past a one-sided two-proportion z of 1.645. A change past the threshold but inside the noise is reported as `material_but_not_significant` and explicitly not acted on. The rollback reason records `z` and both denominators.
+
+**Rejected.** Threshold-only comparison, which is what [D-22](#d-22-bounded-experiments-minimum-cell-sample-mandatory-counter-metric-mvp) originally implied.
+
+**Why.** The threshold-only version was measured reverting winning arms. On traffic where both arms had a true checkout-completion rate of 58%, control read 65.2% on n=23 and the variant read 56.1% on n=57 — a −13.9% "breach" of a 3% threshold, and two healthy arms were automatically reverted. Sampling error on a 58% rate at n=23 is around 10pp, so the check was reading noise.
+
+The failure mode matters more than the mechanism: **an auto-rollback that fires on noise does not make the system safer, it makes the system unable to keep a win.** It presents as caution while destroying the thing the product is for. Under the significance requirement, the same code left healthy traffic alone at z = −0.22 and reverted a genuine 28-point degradation at z = −2.86 on the first tick after it appeared.
+
+**Cost.** A real degradation on thin traffic goes undetected for longer. That is the correct side to err on, given the alternative is reverting winners at random.
+
+---
+
+### D-36 The control arm gets a protected allocation floor [MVP]
+
+**Decision.** Thompson sampling floors treatment arms at 5% and the **control arm at 15%**. Control is the measurement baseline, not one more arm to optimise away.
+
+**Rejected.** A uniform floor for every arm. Also rejected for v1: evaluating guardrails against the permanent holdback, which is the better answer and is [ROADMAP](ROADMAP.md) work.
+
+**Why.** With a uniform 5% floor the bandit starved control to 78 sessions out of 1,800 — correct bandit behaviour, and it broke the guardrail. The counter-metric sits downstream of the goal metric, so on the arm that *fails* the goal metric its denominator shrinks twice over: control ended with 38 checkout sessions, against which a true 28-point degradation could not reach significance.
+
+So the two safety mechanisms were in direct conflict, and the more effective the bandit was, the blinder the guardrail became. Protecting control at 15% costs measurable conversions during every experiment. It buys the ability to detect harm, which is not optional.
+
+**Related.** [D-35](#d-35-a-guardrail-breach-requires-significance-not-just-a-threshold-mvp) — significance testing is what made the starvation visible, because a starved control produces exactly the wide-interval noise that trips a threshold.
+
+---
+
+### D-37 One experiment per surface, and resolving stops it [MVP]
+
+**Decision.** Launching an experiment on a surface that already has a live one is **refused** unless `replace_live` is passed. Resolving an experiment stamps `stopped_at`.
+
+**Rejected.** Allowing concurrent experiments on one surface.
+
+**Why.** Two experiments reordering the same regions confound each other and neither result is attributable to either change — the ledger would then absorb an effect estimate that is not an estimate of anything. Refusing at launch is cheaper than detecting the interaction afterwards.
+
+The `stopped_at` half was found by a failing test rather than by reasoning: a resolved experiment kept serving its arms indefinitely, because "live" was defined as having no `stopped_at`. A newly launched experiment on the same surface silently received zero traffic and reported an empty guardrail. Resolution and termination have to be the same operation.
+
+---
+
+### D-38 The store is a process singleton on `globalThis` [MVP]
+
+**Decision.** `getStore()` holds the store on `globalThis` under `Symbol.for('gradient.store')`.
+
+**Rejected.** Module-scope memoisation. Also rejected: shortening the persistence debounce, which narrows the race without closing it.
+
+**Why.** Next.js compiles each route handler into its own module graph, so `@gradient/db` was instantiated more than once per process and **every route had its own `MemoryStore`**, coordinating only through a debounced file write. The symptom: `/api/admin/generate` wrote 12 candidates to its instance, and `/api/admin/rank` — compiled later, therefore constructed later — read the file before that write had flushed and reported "no candidates."
+
+Worth recording because of the shape of the bug rather than the fix. It was a 750ms race that produced a plausible-looking empty result, would have appeared once during a demo, and would have been unreproducible immediately afterwards. A global also survives dev hot-reload, which module scope does not.
+
+---
+
+### D-39 A seeded ledger cell updated by a real outcome is `mixed` [MVP]
+
+**Decision.** `LedgerSource` is `observed | simulated | mixed`. A cell seeded with simulated priors that then absorbs a real experiment outcome becomes `mixed`, permanently.
+
+**Rejected.** Relabelling it `observed` — that lets simulated evidence launder itself into a claim about reality. Also rejected: leaving it `simulated`, which understates a genuine result.
+
+**Why.** The demo ships a seeded ledger, so nearly every cell starts simulated. The moment the loop closes for real, that cell contains both kinds of evidence and no two-valued label describes it honestly. Since the dashboard renders `source` directly, a third value is the difference between a chart that is accurate and one that quietly overstates the corpus. The distinction lives in the schema rather than in a rendering convention, so it cannot be lost on the way to a screen.
+
+---
+
+### D-40 SQLite is the v1 store; Postgres is the multi-tenant target [MVP]
+
+**Amends** [D-31](#d-31-local-only-supabase-pooler-drizzle-kit-push-shared-zod-mvp).
+
+**Decision.** v1 persists to a local SQLite file through `node:sqlite`, the driver built into Node 24. No credentials, no network, no native build. The Drizzle Postgres schema stays in `packages/db/src/schema.ts` as the multi-tenant target and is not what v1 runs on. `pnpm db:check` and `pnpm db:push` operate on SQLite; `check:pg` and `push:pg` remain for Postgres.
+
+**Rejected.** Supabase cloud Postgres for v1, which [D-31](#d-31-local-only-supabase-pooler-drizzle-kit-push-shared-zod-mvp) chose. Also rejected: `better-sqlite3`, which needs a native compile — the exact class of dependency that already cost hours when Playwright's bundled Chromium stalled mid-download and left a lock that made every retry hang silently.
+
+**Why the reversal.** D-31 argued for cloud Postgres on two grounds, and both turned out weaker than they read.
+
+The first was *managed pgvector*. But ledger embeddings are **[VISION]**, gated on roughly a thousand real experiments, and v1 has four cells with real evidence. Provisioning a vector extension for a feature that cannot run yet is buying infrastructure for a milestone that is two orders of magnitude away.
+
+The second was *"a real network hop, so latency and connection handling are honest rather than artificially local."* That is true and it was the wrong trade. Nothing is deployed, nothing is multi-tenant, and no claim in the pitch depends on connection-pool behaviour. What the hop actually bought was a failure surface: IPv6-only direct connections on the free tier, pooler hostnames, prepared-statement incompatibilities on the transaction pooler, and a live credential sitting in a dotfile. D-31's own text lists three connection gotchas "learned the hard way" — that list is the argument against itself.
+
+**What this costs, stated plainly.**
+
+- **No RLS in v1.** Not policies that the service role bypasses, which is what the docs previously claimed — *none*, because SQLite has no row-level security. Tenant isolation now rests entirely on application-layer scoping plus the ledger holding aggregates only. The old wording was the more flattering description of a weaker position and it has been corrected wherever it appeared.
+- **No pgvector.** `pattern_embeddings` moves entirely to the Postgres target.
+- **Two schema definitions.** The SQLite DDL and the Drizzle Postgres schema can drift. Mitigated by the `Store` interface being the only thing any caller touches, so drift shows up as a compile error rather than as wrong data.
+
+**What it gains beyond removing failure modes.**
+
+- **Real durability.** The previous file-backed store re-serialised the whole dataset on a 750ms debounce, so a process killed at the wrong moment lost work — and that race had already produced one silent bug (see [D-38](#d-38-the-store-is-a-process-singleton-on-globalthis-mvp)). Every write is now a committed transaction, and a second process can read live data: `pnpm db:check` reports 194,696 rows from outside the dashboard.
+- **The tenant boundary became checkable.** `pattern_ledger` has no `tenant_id` and no content-shaped column, and `db:check` now reads `PRAGMA table_info` and **exits non-zero** if one appears. The strongest claim in the pitch is enforced by a build step instead of by discipline. That is a genuinely better position than "RLS policies exist but are bypassed."
+
+**Measured.** Full pipeline re-run on SQLite: seeding 8,570 sessions and 113,534 events in **7.7s**, generation 11 valid / 1 rejected with layout measured in a real browser, checkout 0 valid / 9 rejected on FROZEN, predictor `gbm` at 0.76pp, the `urgency_copy` veto firing, resolution refusing at 3,491 required per cell, and a forced resolve writing a `mixed` ledger cell. All six dashboard pages render after a full restart with the allocation history intact.
+
+**One tuning note that is a real tradeoff.** `journal_mode = WAL` with `synchronous = NORMAL`, not `FULL`. WAL plus NORMAL is crash-safe but gives up durability against sudden power loss. Seeding makes ~17,000 separate commits and at `FULL` each waits on an fsync — 51.6s against 7.7s. Every row here is regenerable by re-running the seeder, so 44 seconds per reset to survive a power cut during a local demo is the wrong way round.
+
+---
+
+### D-41 The scan model is asked for judgement, never for numbers [MVP]
+
+**Decision.** In a cold-URL scan the model returns business model, value proposition, funnel step names, ICP hypotheses, and which structural facts amount to a problem. Every **quantity** — opportunity point, interval, and rank — is computed in `scanOpportunity()` and `scanPriority()` from measured page geometry blended with ledger priors.
+
+**Rejected.** Asking the model for an estimated lift and rendering it. Also rejected: asking for a lift and then "sanity-checking" it in code, which is the same thing with a longer path.
+
+**Why.** A model asked "how much would fixing this lift conversion?" always answers, fluently, with a number it has no way to know — there is no training signal that maps *this button is 1,261px down* to *this many more purchases on this site*. That figure would then propagate into a ranking, onto a public page, and into a pitch. Splitting the work along the line of *what needs reading a page like a person* versus *what needs arithmetic over measurements* means the model is only ever asked for things it can actually be good at.
+
+Two further asymmetries follow from the same instinct, both deliberately harsher than the instrumented path. The prior blend is capped at 0.4 against Path B's 0.6, because cold-scan priors are pooled across archetypes *and* across other sites. The interval floor is 0.6 × |point| against Path B's 0.35, so cold intervals come out visibly wider — a cold estimate should not be able to look as confident as a measured one. And an unrecognised `basis` value degrades to `model_inference`, the weakest, because guessing upward inflates both the estimate and its rank.
+
+One bug is worth recording because it made the whole split unverifiable: the LLM cache key covered task, messages and temperature but **not the model**, so a fixtures run and a live run of the same prompt shared an entry — the live run returned byte-identical fixture output while reporting `provider: 'gateway'`. A provider fingerprint (`gateway:<model>`) is now part of the hash.
+
+---
+
+### D-42 `/api/scan` is public and bounded, not gated [MVP]
+
+**Decision.** `POST /api/scan` takes no key and no account. It is bounded by two rate limits instead — per caller (default 4/min) and global (default 20/min) — with URL vetting ahead of the limiter and stored reports served before it. `fresh: true` is admin-only.
+
+**Rejected.** Requiring a publishable key or an email. Also rejected: a per-caller limit alone.
+
+**Why.** The entire value of Path A is that it asks for nothing; a gate reinstates exactly the friction it exists to remove. But a crawl spends a browser launch and three page loads **on somebody else's server**, so an unbounded version is an amplification tool aimed at third parties, and that is a worse problem than abuse of our own compute. A per-caller cap alone is close to useless, because the caller key comes from `x-forwarded-for` — a header the caller sets — so the global cap is the one that actually holds.
+
+The ordering carries most of the safety. Vetting first means a refused URL cannot burn quota, so an attacker cannot exhaust a victim's budget with malformed input. Serving a stored report before the limiter means a refresh is free, because charging someone to re-read their own result punishes the wrong behaviour. `fresh` is admin-only because an anonymous caller who can force a re-crawl turns the cache from a protection into a suggestion.
+
+**Stated limits:** the counters are per-process and the caller key is caller-controlled. Both are adequate for one local server and neither is adequate for a deployment.
+
+**The asymmetry with `/api/onboard` is deliberate.** A scan reads a public page and changes nothing. Onboarding writes the contract governing which elements may be changed and whether a human is required. The first is public; the second is admin-guarded.
+
+---
+
+### D-43 The onboarding UI reaches the engine through server actions [MVP]
+
+**Decision.** `/onboarding` calls server actions that invoke `onboard()` and `commitContract()` in-process. The admin-guarded `/api/onboard` route remains for scripted and headless use.
+
+**Rejected.** Having the browser `fetch('/api/onboard')` with the operator token.
+
+**Why.** That token would have to be present in client JavaScript, where devtools, a browser extension, or any third-party script on the page can read it. A server action keeps it on the server, and the alternative of building a second cookie-session auth path for one page is more surface than the page is worth.
+
+Two consequences the code makes explicit. `commitAction` **re-validates the draft** with `ContractDraft.safeParse` even though the server produced it a moment earlier, because a value that has been through a client is a value from an untrusted source. And commit **requires the draft in the request** rather than re-deriving it server-side: re-deriving could produce a contract that differs from the one on screen, which would mean the operator approved one thing and got another.
+
+The turn action also **catches instead of throwing**. A thrown server action surfaces as an opaque digest and takes the transcript with it; returning the last good draft plus an error string means one bad turn does not cost the conversation.
+
+---
+
+### D-44 Public and panel are separate route groups [MVP]
+
+**Decision.** `app/(public)/` and `app/(panel)/` each own their shell. The root layout carries no navigation at all. The panel overview lives at `/panel`; `/` is the landing page.
+
+**Rejected.** One shared nav with conditional links.
+
+**Why.** The two audiences need different things and the failure modes point in opposite directions: a stranger evaluating the product should not be handed operator controls over someone else's traffic, and a customer mid-experiment should not be reading positioning copy. A conditional nav makes that a runtime question in every component, and the answer is wrong the first time someone forgets the condition. Route groups make it structural, and cost only that the dashboard's old root moved to `/panel`.
+
+Related, and the reason this record exists at all: the landing page reads its ledger counts and required-sample figure **from the live store**. A page whose entire argument is that the product measures things, printing numbers typed in by hand, is the first page to go stale and the easiest thing for a judge to catch.
+
+---
+
+### D-45 The crawl reads the whole page, and reports how much of it it read [MVP]
+
+**Decision.** Before walking a page: scroll it a viewport at a time, then poll until it has stopped moving. Caps raised to 2,400 nodes and depth 20. Every capture records `nodes`, `truncated`, `deepest_node_px`, `document_px`, `images_loaded` and `scroll_settled`, and the fold screenshot is clipped from the document rather than photographed at the current scroll offset.
+
+**Rejected.** A single `scrollTo(bottom)` followed by a fixed wait. Also rejected: raising the caps without reporting whether they were hit.
+
+**Why.** Three separate mechanisms were quietly describing the top of a page as though it were the page, and none of them announced itself.
+
+Scroll-revealed content is invisible to a walk that never scrolls, and lazy images with no intrinsic height make `document_height` short — which every fold claim is measured against. A single jump to the bottom does not fix it, because it skips past every `IntersectionObserver` in between without triggering one.
+
+Depth-first truncation drops the **bottom** of the document, which is exactly where a below-fold finding lives, and a truncated tree is indistinguishable from a shorter page. That is why `truncated` and `deepest_node_px` are both recorded: vercel.com came back truncated with 100% height coverage — a deep branch cut, the full extent still measured. One field could not express that.
+
+And a page can still be animating when measured. A fixed wait after returning to the top caught a smooth-scrolling site mid-lerp: its header measured at **5,879px** on a page where it sits at 0, and the mobile fold screenshot came out blank white. Both symptoms are silently wrong numbers rather than errors, which is the failure mode worth engineering against.
+
+**Related change, same class of bug.** The primary CTA was chosen as the *last* intent-matching element, to avoid header links. On a waitlist page that selected the footer's "Request access" at 12,664px over the hero's at 457px and turned an above-fold CTA into a false below-fold finding. Now: the first match not inside `header`/`nav`/`footer` or their ARIA equivalents.
+
+---
+
+### D-46 A redesign proposal is illustrated by our own renderer, and can never claim to be applied [MVP]
+
+**Decision.** For a crawled site, generate a restructured page: model proposes ordering and copy, code computes every number, the real validation chain vets it, and before/after images are rendered by a **content-aware harness of ours** — not the site's CSS. `applicability.applicable` is `z.literal(false)`.
+
+**Rejected.** Rendering the customer's own stylesheet to produce a realistic mock. Also rejected: reusing the layout lint's grey-box harness. Also rejected: letting the model estimate the effect of its own proposal.
+
+**Why.** A picture of a changed page is the most over-readable artifact this product can produce, so each choice removes a way for it to mislead.
+
+Rendering their CSS would produce something that *looks* like their site and is a guess — a screenshot of an inference, presented with the authority of a screenshot. Using our renderer on **both** sides is what makes the pair a fair comparison: the only difference between the two images is the change being proposed. It looks less impressive and is the only version that is true.
+
+The lint's harness was the tempting reuse and is wrong here for the opposite reason: identical grey boxes are precisely right for measuring geometry without executing customer JavaScript, and useless for asking a human "is this better?".
+
+`applicable` is a literal `false` rather than a computed boolean because there is no code path that could make it true — no render path on someone else's site, no permission to use one — and a field that *could* be true invites a future change that sets it.
+
+The effect is the leak's own interval, carried across untouched. Asking the model how much its proposal is worth would produce a fluent number with nothing behind it, and a proposal must not sound more certain than the finding that motivated it.
+
+**One fixture detail that is a real decision.** The offline generator proposes **no copy rewrites at all**. Its first version echoed an existing heading back as a "rewrite", so the render marked a change over identical text — a change claimed where none existed. A deterministic fixture cannot honestly write new marketing copy, and inventing some would put words in a stranger's mouth on a screen labelled as a proposal for their site.
+
+---
+
+### D-47 The panel is per-site, and install state is a union rather than a flag [MVP]
+
+**Decision.** `/panel` is a site index; everything else hangs off `/panel/[site]`. A site is either `instrumented` (SDK installed) or `observed` (crawled only), modelled as a discriminated union. The loop pages `404` for an observed site. `/ledger` stays outside the per-site tree.
+
+**Rejected.** One panel for one tenant, which is what existed. Also rejected: rendering the loop pages with empty states for observed sites. Also rejected: a boolean `has_sdk` on a single site type.
+
+**Why.** The moment a stranger can scan their own URL, "the panel" has to answer *which site* — and the two kinds of site are not comparable, so a single view would have to keep suppressing half of itself.
+
+The empty-state option is the one that sounds friendlier and is actually dishonest. A clusters page reading "0 clusters" for a site we have never seen a visitor on is a claim about **their traffic**; the truth is a statement about **our access**. An empty chart says "we looked and found nothing"; a 404 with an explanation says "we cannot look". Same for diagnoses, experiments and the gate.
+
+A union rather than a flag is what makes that structural: a component rendering cluster data must narrow to `instrumented` first, so it *cannot* accidentally render the empty version. With a boolean, the empty version compiles.
+
+`/ledger` is excluded from the per-site tree for the reason the ledger exists: it holds aggregates with no `tenant_id`, and filing it under one site would imply it belonged to that site.
+
+**A follow-on bug worth recording**, because it made a real change look like nothing: the "live on the site" card diffed region **order** only, and the pattern this demo actually ships (`sticky_mobile_cta`) changes `layout` and leaves order untouched — so it rendered as identical to control. A manifest can change a page without reordering it.
+
+**And a feature deliberately not built.** No "preview this arm" link. Assignment is deterministic per session, and a URL that pins an arm is an experiment-integrity hole the moment it leaks. The card says which arm a visitor gets is not knowable from the panel, which is less satisfying and true.
