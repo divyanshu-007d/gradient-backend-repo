@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  @apply bg-lumen-bg text-lumen-ink antialiased;
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex w-full items-center justify-center rounded-md bg-lumen-brand px-6 py-4 text-base font-medium text-white transition-colors hover:bg-lumen-brandDark;
+  }
+  .btn-secondary {
+    @apply inline-flex w-full items-center justify-center rounded-md border border-lumen-line bg-white px-6 py-4 text-base font-medium text-lumen-ink hover:border-lumen-brand;
+  }
+  .field {
+    @apply w-full rounded-md border border-lumen-line bg-white px-3 py-2.5 text-sm outline-none focus:border-lumen-brand;
+  }
+  .section-title {
+    @apply font-display text-lg text-lumen-ink;
+  }
+}

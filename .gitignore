@@ -1,0 +1,30 @@
+node_modules/
+dist/
+.next/
+out/
+build/
+
+# secrets — never commit
+.env
+.env.local
+.env.*.local
+
+# Local state: LLM disk cache, crawl fixtures, and the file-backed store.
+# All regenerable, and the store holds a tenant key.
+.cache/
+!.cache/**/.gitkeep
+
+# artifacts
+*.log
+*.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+.playwright/
+screenshots/
+
+# editors / os
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/settings.json

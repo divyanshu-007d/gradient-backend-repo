@@ -1,0 +1,32 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-ink-950 text-ink-200 antialiased;
+}
+
+/* Focus is never removed, only restyled — the design lint enforces the same
+   rule on generated output, so the dashboard should hold itself to it. */
+:focus-visible {
+  @apply outline-none ring-2 ring-offset-2 ring-offset-ink-950 ring-sky-500;
+}
+
+@layer components {
+  .card {
+    @apply rounded-lg border border-ink-700 bg-ink-900 p-4;
+  }
+  .label {
+    @apply text-xs uppercase tracking-wide text-ink-400;
+  }
+  .pill {
+    @apply inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium;
+  }
+  .mono {
+    @apply font-mono text-xs;
+  }
+}

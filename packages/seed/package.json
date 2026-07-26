@@ -1,0 +1,20 @@
+{
+  "name": "@gradient/seed",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Seeds Lumen traffic through the real ingestion path, and the Pattern Ledger from a simulated corpus.",
+  "type": "module",
+  "scripts": {
+    "events": "tsx src/events.ts",
+    "ledger": "tsx src/ledger.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@gradient/schema": "workspace:*",
+    "zod": "3.24.1"
+  },
+  "devDependencies": {
+    "tsx": "4.19.2",
+    "typescript": "5.7.3"
+  }
+}

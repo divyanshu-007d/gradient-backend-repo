@@ -1,0 +1,28 @@
+{
+  "name": "gradient",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Autonomous product growth engineer — local hackathon build",
+  "packageManager": "pnpm@9.15.4",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "build": "pnpm -r --filter './packages/*' build",
+    "dev": "pnpm --filter @gradient/dashboard dev",
+    "dev:lumen": "pnpm --filter @gradient/lumen dev",
+    "typecheck": "pnpm -r typecheck",
+    "db:check": "pnpm --filter @gradient/db check",
+    "db:push": "pnpm --filter @gradient/db push",
+    "seed:events": "pnpm --filter @gradient/seed events",
+    "seed:ledger": "pnpm --filter @gradient/seed ledger"
+  },
+  "devDependencies": {
+    "@types/jsdom": "21.1.7",
+    "@types/node": "22.10.5",
+    "jsdom": "25.0.1",
+    "playwright": "1.49.1",
+    "tsx": "4.19.2",
+    "typescript": "5.7.3"
+  }
+}

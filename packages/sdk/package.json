@@ -1,0 +1,32 @@
+{
+  "name": "@gradient/sdk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Framework-agnostic core. Renders declarative artifacts; never DOM-patches a page it doesn't own.",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./script": "./dist/g.global.js"
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@gradient/schema": "workspace:*",
+    "zod": "3.24.1"
+  },
+  "devDependencies": {
+    "tsup": "8.3.5",
+    "typescript": "5.7.3"
+  }
+}
